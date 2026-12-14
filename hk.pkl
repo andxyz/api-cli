@@ -1,0 +1,11 @@
+amends "hk:/Config.pkl"
+
+import "hk:/Builtins.pkl"
+
+steps {
+  ["shellcheck"] = Builtins.shellcheck
+  ["taplo"] = Builtins.taplo
+  ["taplo_format"] = Builtins.taplo_format
+  ["pkl"] = Builtins.pkl
+  ["pkl_format"] = Builtins.pkl_format
+}
