@@ -1,0 +1,8 @@
+default_provider = "keepass" # a bare `fnox set` then stores in the database, not here in plain text
+
+[providers.keepass]
+type = "keepass"
+database = "~/.local/share/keepassxc/secrets.kdbx"
+
+[secrets]
+LINEAR_API_KEY = { provider = "keepass", value = "linear/api-key", description = "Linear personal API key" } # value is group/entry
