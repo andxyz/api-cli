@@ -1,0 +1,76 @@
+// Package cli defines the commands of aapi. Each API command has its own file
+// and a template with the same name in internal/request/templates.
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+
+	"github.com/spf13/cobra"
+
+	"github.com/andxyz/api-cli/internal/request"
+	"github.com/andxyz/api-cli/internal/vault"
+)
+
+type app struct {
+	vault *vault.Vault
+	color string
+}
+
+// Execute runs the command line and returns the exit code.
+func Execute() int {
+	v, err := vault.New()
+	if err == nil {
+		err = newRoot(v).Execute()
+	}
+	if err == nil {
+		return 0
+	}
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() > 0 {
+		return exit.ExitCode() // hurl has already printed the problem
+	}
+	fmt.Fprintln(os.Stderr, "error:", err)
+	return 1
+}
+
+func newRoot(v *vault.Vault) *cobra.Command {
+	a := &app{vault: v}
+	root := &cobra.Command{
+		Use:           "aapi",
+		Short:         "Call the APIs that I use",
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		PersistentPreRunE: func(*cobra.Command, []string) error {
+			switch request.Color(a.color) {
+			case request.ColorAuto, request.ColorAlways, request.ColorNever:
+				return nil
+			}
+			return fmt.Errorf("invalid value %q for --color: use auto, always or never", a.color)
+		},
+	}
+	root.PersistentFlags().StringVar(&a.color, "color", string(request.ColorAuto), "color the output: auto, always or never")
+	err := root.RegisterFlagCompletionFunc("color", cobra.FixedCompletions([]cobra.Completion{
+		cobra.CompletionWithDesc(string(request.ColorAuto), "only in a terminal"),
+		string(request.ColorAlways),
+		string(request.ColorNever),
+	}, cobra.ShellCompDirectiveNoFileComp))
+	if err != nil {
+		panic(err) // the flag name is wrong
+	}
+	root.AddCommand(newLinearTodos(a), newSecrets(a))
+	return root
+}
+
+// send runs a template and prints the response.
+func (a *app) send(cmd *cobra.Command, req request.Request) error {
+	req.Color = request.Color(a.color)
+	return request.Runner{
+		Lookup:  a.vault.Get,
+		HideEnv: []string{vault.PasswordEnv},
+		Stdout:  cmd.OutOrStdout(),
+		Stderr:  cmd.ErrOrStderr(),
+	}.Run(cmd.Context(), req)
+}
