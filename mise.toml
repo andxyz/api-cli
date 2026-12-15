@@ -7,6 +7,18 @@ taplo = "0.10.0"
 pkl = "0.33.1"
 "cargo:keepassxcr" = "0.3.1"
 
+[tasks.build]
+description = "Build aapi to bin/"
+run = "go build -o bin/aapi ./cmd/aapi"
+
+[tasks.install]
+description = "Install aapi to ~/.local/bin, with its fish completions"
+run = [
+  "mkdir -p ~/.local/bin ~/.config/fish/completions",
+  "go build -o ~/.local/bin/aapi ./cmd/aapi",
+  "~/.local/bin/aapi completion fish > ~/.config/fish/completions/aapi.fish",
+]
+
 [tasks.test]
 description = "Run the Go tests"
 run = "go test ./..."
