@@ -3,6 +3,8 @@ amends "hk:/Config.pkl"
 import "hk:/Builtins.pkl"
 
 steps {
+  ["go_fmt"] = Builtins.go_fmt
+  ["go_vet"] = Builtins.go_vet
   ["shellcheck"] = Builtins.shellcheck
   ["taplo"] = Builtins.taplo
   ["taplo_format"] = Builtins.taplo_format
