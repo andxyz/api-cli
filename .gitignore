@@ -1,6 +1,4 @@
 /bin/
 .env
 .env.*
-fnox.local.toml
-.fnox.local.toml
 *.kdbx
