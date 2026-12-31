@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -178,4 +179,18 @@ func TestLinearDone(t *testing.T) {
 	if issues := got[0].Issues; len(issues) != 10 || issues[0].Identifier != "LB-12" || issues[9].Identifier != "LB-3" {
 		t.Errorf("got %v", issues)
 	}
+}
+
+func TestLinearCurrent(t *testing.T) {
+	l := newLinear(t, map[string]string{"ActiveIssues": `{"data":{"projects":{"nodes":[{"name":"roomplan","issues":{"nodes":[
+		{"identifier":"LB-25","title":"Rooms","url":"u25","branchName":"andxyz/lb-25-rooms","state":{"name":"In Review"},"stateHistory":{"nodes":[{"startedAt":"2026-12-01T00:00:00.000Z"}]}}]}}]}}}`})
+	const want = `{ "project": "roomplan", "issues": [ {
+		"identifier": "LB-25", "title": "Rooms", "url": "u25", "branchName": "andxyz/lb-25-rooms", "state": "In Review", "statusChangedAt": "2026-12-01T00:00:00Z" } ] }`
+	if _, err := run(t, "", "linear_current"); !errors.Is(err, project.ErrNotSet) {
+		t.Errorf("without a project: got %v", err)
+	}
+	l.write("mise.toml", "[env]\nLINEAR_PROJECT = \"roomplan\"\n")
+	l.check(want, "project: roomplan (from mise.toml)\nwt switch -c andxyz/lb-25-rooms\n", "linear_current")
+	l.write(filepath.Join(l.fake, "ActiveIssues.json"), `{"data":{"projects":{"nodes":[]}}}`)
+	l.check(`{ "project": "x", "issues": [] }`, "project: x (from the argument)\n", "linear_current", "x")
 }

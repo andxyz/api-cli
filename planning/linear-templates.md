@@ -13,7 +13,7 @@ Each task is one commit.
 - [x] T5: Use that project in `linear_todos`
 - [x] T6: Add `linear_active`, with the JSON printer and the `wt` suggestions
 - [x] T7: Add `linear_done`
-- [ ] T8: Add `linear_current`
+- [x] T8: Add `linear_current`
 - [ ] T9: Add `linear_next`
 - [ ] T10: Suggest a project name when none is set
 - [ ] T11: Add `linear_start`
