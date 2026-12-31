@@ -263,3 +263,16 @@ func TestLinearStart(t *testing.T) {
 		}
 	}
 }
+
+func TestLinearFollowup(t *testing.T) {
+	l := newLinear(t, map[string]string{"Issue": `{"data":{"issue":{"identifier":"LB-6","title":"Login","url":"u6","branchName":"andxyz/lb-6-login","description":"long","state":{"name":"Done"},"project":{"name":"logbook"}}}}`})
+	if _, err := run(t, "", "linear_followup"); err == nil || !strings.Contains(err.Error(), "no issue") {
+		t.Errorf("on main: got %v", err)
+	}
+	l.check("", "wt switch -c andxyz/lb-6-login\n", "linear_followup", "LB-6")
+	l.addBranches()
+	const want = `{ "identifier": "LB-6", "title": "Login", "url": "u6", "branchName": "andxyz/lb-6-login", "state": "Done", "project": "logbook", "branches": [ %s ] }`
+	l.check(fmt.Sprintf(want, `"andxyz/lb-6-login-round2"`), "wt switch -c andxyz/lb-6-login-round3\n", "linear_followup", "lb-6")
+	l.git("checkout", "-q", "-b", "andxyz/lb-6-tests-1")
+	l.check("", "wt switch -c andxyz/lb-6-tests-2\n", "linear_followup")
+}

@@ -1,5 +1,5 @@
 // Package cli defines the commands of aapi. Each API command has its own file
-// and a template with the same name in internal/request/templates.
+// and a template in internal/request/templates.
 package cli
 
 import (
@@ -62,7 +62,7 @@ func newRoot(v *vault.Vault) *cobra.Command {
 	}
 	root.AddCommand(
 		newLinearTodos(a), newLinearActive(a), newLinearDone(a), newLinearCurrent(a), newLinearNext(a),
-		newLinearStart(a),
+		newLinearStart(a), newLinearFollowup(a),
 		newSecrets(a),
 	)
 	return root

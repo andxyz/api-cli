@@ -17,7 +17,7 @@ Each task is one commit.
 - [x] T9: Add `linear_next`
 - [x] T10: Suggest a project name when none is set
 - [x] T11: Add `linear_start`
-- [ ] T12: Add `linear_followup`
+- [x] T12: Add `linear_followup`
 - [ ] T13: Update the README and set `LINEAR_PROJECT` for this repo
 
 ## Commands
