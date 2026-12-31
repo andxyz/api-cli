@@ -9,7 +9,7 @@ Each task is one commit.
 - [x] T1: Decode a Linear response in Go
 - [x] T2: Read issue IDs and follow-up names from branches
 - [x] T3: Add this plan
-- [ ] T4: Read `LINEAR_PROJECT` from the environment or `mise.toml`
+- [x] T4: Read `LINEAR_PROJECT` from the environment or `mise.toml`
 - [ ] T5: Use that project in `linear_todos`
 - [ ] T6: Add `linear_active`, with the JSON printer and the `wt` suggestions
 - [ ] T7: Add `linear_done`
