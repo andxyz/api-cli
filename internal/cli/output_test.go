@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"os/exec"
 	"regexp"
 	"strings"
 	"testing"
@@ -41,6 +42,20 @@ func TestQuote(t *testing.T) {
 	} {
 		if got := quote(text); got != want {
 			t.Errorf("%q: got %s, want %s", text, got, want)
+		}
+	}
+}
+
+func TestQuoteInShells(t *testing.T) {
+	const text = "LB-7: it's $(id) `id` \"x\" $HOME ; | & > * ~ !"
+	for _, shell := range [][]string{{"sh", "-c"}, {"zsh", "-f", "-c"}, {"fish", "--no-config", "-c"}} {
+		if _, err := exec.LookPath(shell[0]); err != nil {
+			t.Logf("%s is not on the PATH", shell[0])
+			continue
+		}
+		out, err := exec.Command(shell[0], append(shell[1:], "printf %s "+quote(text))...).Output()
+		if err != nil || string(out) != text {
+			t.Errorf("%s gives %q, %v", shell[0], out, err)
 		}
 	}
 }

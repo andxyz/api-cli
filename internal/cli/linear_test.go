@@ -247,3 +247,19 @@ func TestNotSet(t *testing.T) {
 	l.git("checkout", "-q", "-b", "andxyz/lb-9-no-project")
 	check("logbook")
 }
+
+func TestLinearStart(t *testing.T) {
+	l := newLinear(t, map[string]string{"Issue": `{"data":{"issue":{"identifier":"LB-7","title":"It's {{ branch }} $(id) \\","url":"u7","branchName":"andxyz/lb-7-new","description":"one\ntwo","state":{"name":"Todo"},"project":null}}}`})
+	l.check(`{ "identifier": "LB-7", "title": "It's {{ branch }} $(id) \\", "url": "u7", "branchName": "andxyz/lb-7-new", "state": "Todo", "description": "one\ntwo" }`,
+		`wt switch -c andxyz/lb-7-new -x claude -- 'LB-7: It'\''s  branch  $(id) '`+"\n", "linear_start", "lb-7")
+	if got := l.variables(); got != "issue=\"LB-7\"\n" {
+		t.Errorf("variables are %s", got)
+	}
+	l.git("branch", "andxyz/lb-7-impl-1")
+	l.check("", `wt switch andxyz/lb-7-impl-1 -x claude -- 'LB-7: It'\''s  branch  $(id) '`+"\n", "linear_start", "LB-7")
+	for _, arg := range []string{"7", "lb-7-new", ""} {
+		if _, err := run(t, "", "linear_start", arg); err == nil || !strings.Contains(err.Error(), "LB-25") {
+			t.Errorf("%q gives %v", arg, err)
+		}
+	}
+}

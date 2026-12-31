@@ -60,7 +60,11 @@ func newRoot(v *vault.Vault) *cobra.Command {
 	if err != nil {
 		panic(err) // the flag name is wrong
 	}
-	root.AddCommand(newLinearTodos(a), newLinearActive(a), newLinearDone(a), newLinearCurrent(a), newLinearNext(a), newSecrets(a))
+	root.AddCommand(
+		newLinearTodos(a), newLinearActive(a), newLinearDone(a), newLinearCurrent(a), newLinearNext(a),
+		newLinearStart(a),
+		newSecrets(a),
+	)
 	return root
 }
 
