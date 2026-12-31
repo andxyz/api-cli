@@ -18,7 +18,7 @@ Each task is one commit.
 - [x] T10: Suggest a project name when none is set
 - [x] T11: Add `linear_start`
 - [x] T12: Add `linear_followup`
-- [ ] T13: Update the README and set `LINEAR_PROJECT` for this repo
+- [x] T13: Update the README and set `LINEAR_PROJECT` for this repo
 
 ## Commands
 
@@ -57,6 +57,8 @@ Without a name, `aapi` stops and prints a `mise set` command. It fills in the pr
 - "In progress" is the state type `started`. This includes custom states such as "In Review".
 - `stateHistory(last: 1)` has the date of the last status change. `updatedAt` also changes when a person edits the text.
 - Linear cannot sort by that date. So Go sorts and shortens the list, then prints the JSON in the colors that `hurl` uses.
+- Go also sorts `linear_next` by priority. No issue in the account has a priority, so we cannot test the sort option of Linear.
+- Linear ignores an unknown issue ID. But it rejects the full query for an ID with a leading zero, such as `XYZ-001`, or with a prefix of more than 7 characters. `aapi` does not treat these as issue IDs.
 - A query reads at most 20 projects and 50 issues for each project. It stays below the limit of 10,000 points for one query.
 
 ## Branch names
