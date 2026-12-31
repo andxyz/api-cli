@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -152,5 +153,29 @@ func TestLinearActive(t *testing.T) {
 	l.check("", "", "linear_active", "logbook")
 	if got := l.variables(); got != "project=\"logbook\"\n" {
 		t.Errorf("variables are %s", got)
+	}
+}
+
+func TestLinearDone(t *testing.T) {
+	var nodes []string
+	for day := 1; day <= 12; day++ {
+		nodes = append(nodes, fmt.Sprintf(`{"identifier":"LB-%d","title":"t","url":"u","completedAt":"2026-12-%02dT00:00:00.000Z"}`, day, day))
+	}
+	newLinear(t, map[string]string{"DoneIssues": `{"data":{"projects":{"nodes":[{"name":"empty","issues":{"nodes":[]}},
+		{"name":"old","issues":{"nodes":[{"identifier":"LB-99","title":"t","url":"u","completedAt":"2026-11-01T00:00:00.000Z"}]}},
+		{"name":"logbook","issues":{"nodes":[` + strings.Join(nodes, ",") + `]}}]}}}`})
+	out, errOut, err := runBoth(t, "", "linear_done")
+	if err != nil || errOut != "" {
+		t.Fatalf("%v: %s", err, errOut)
+	}
+	var got []doneProject
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Project != "logbook" || got[1].Project != "old" {
+		t.Fatalf("got %s", out)
+	}
+	if issues := got[0].Issues; len(issues) != 10 || issues[0].Identifier != "LB-12" || issues[9].Identifier != "LB-3" {
+		t.Errorf("got %v", issues)
 	}
 }
