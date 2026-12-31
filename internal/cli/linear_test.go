@@ -113,6 +113,8 @@ func TestLinearTodosProject(t *testing.T) {
 	}
 }
 
+const notSetText = "no Linear project is set for this repo. Run this command, then commit mise.toml:\nmise set LINEAR_PROJECT="
+
 const activeReply = `{"data":{"projects":{"nodes":[
 	{"name":"Side","issues":{"nodes":[]}},
 	{"name":"roomplan","issues":{"nodes":[
@@ -134,7 +136,7 @@ func (l linear) addBranches() {
 }
 
 func TestLinearActive(t *testing.T) {
-	l := newLinear(t, map[string]string{"ActiveIssues": activeReply})
+	l := newLinear(t, map[string]string{"ActiveIssues": activeReply, "ProjectsOfIssues": `{"data":{"issues":{"nodes":[{"identifier":"LB-4","project":{"name":"logbook"}}]}}}`})
 	l.addBranches()
 	const want = `[
 		{"project": "logbook", "issues": [
@@ -147,7 +149,7 @@ func TestLinearActive(t *testing.T) {
 	if err := json.Indent(&layout, []byte(want), "", "  "); err != nil {
 		t.Fatal(err)
 	}
-	l.check(layout.String(), "no wt commands: no Linear project is set for this repo\n", "linear_active")
+	l.check(layout.String(), "no wt commands: "+notSetText+"logbook\n", "linear_active")
 	t.Setenv(project.Env, "logbook")
 	l.check(layout.String(), "wt switch andxyz/lb-4-api-impl-1\nwt switch -c andxyz/lb-6-login-round3\nwt switch -c andxyz/lb-7-new\n", "linear_active")
 	t.Setenv(project.Env, "other")
@@ -217,4 +219,31 @@ wt switch -c andxyz/lb-6-login-round3
 	l.write(filepath.Join(l.fake, "NextIssues.json"), `{"data":{"issues":{"nodes":[`+nodes[2]+`]}}}`)
 	l.check(`{ "project": "logbook", "issues": [ { "identifier": "LB-3", "title": "t", "url": "u", "branchName": "andxyz/lb-3-t", "priority": "Urgent", "state": "Todo" } ] }`,
 		"project: logbook (from the argument)\nwt switch -c andxyz/lb-3-t\n", "linear_next", "logbook")
+}
+
+func TestNotSet(t *testing.T) {
+	l := newLinear(t, map[string]string{"ProjectsOfIssues": `{"data":{"issues":{"nodes":[
+		{"identifier":"LB-4","project":{"name":"logbook"}},
+		{"identifier":"LB-6","project":{"name":"logbook"}},
+		{"identifier":"LB-9","project":null},
+		{"identifier":"LB-25","project":{"name":"room plan"}}]}}}`})
+	check := func(want string) {
+		t.Helper()
+		for _, command := range []string{"linear_current", "linear_next"} {
+			if _, err := run(t, "", command); err == nil || err.Error() != notSetText+want {
+				t.Errorf("%s: got %v, want %s", command, err, want)
+			}
+		}
+	}
+	check("'name of the project'")
+	l.git("branch", "andxyz/lb-25-rooms")
+	l.addBranches()
+	check("logbook")
+	if got := l.variables(); got != "id0=\"LB-25\"\nid1=\"LB-4\"\nid2=\"LB-6\"\n" {
+		t.Errorf("variables are %s", got)
+	}
+	l.git("checkout", "-q", "andxyz/lb-25-rooms")
+	check("'room plan'")
+	l.git("checkout", "-q", "-b", "andxyz/lb-9-no-project")
+	check("logbook")
 }

@@ -20,7 +20,7 @@ type Branch struct {
 }
 
 var (
-	issueID      = regexp.MustCompile(`(?:^|/)([A-Za-z][A-Za-z0-9]*-[0-9]+)(?:[-_/]|$)`)
+	issueID      = regexp.MustCompile(`(?:^|/)([A-Za-z][A-Za-z0-9]{0,6}-[1-9][0-9]{0,8})(?:[-_/]|$)`) // Linear rejects other forms
 	mergeSubject = regexp.MustCompile(`^Merge pull request #[0-9]+ from [^/\s]+/(\S+)$`)
 	attempt      = regexp.MustCompile(`^(.*(?:-|-v|round|[0-9]dot))([0-9]{1,4})$`)
 	onlyIssueID  = regexp.MustCompile(`(?:^|/)[A-Za-z][A-Za-z0-9]*-[0-9]+$`)

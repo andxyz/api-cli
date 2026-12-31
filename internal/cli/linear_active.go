@@ -42,7 +42,7 @@ func newLinearActive(a *app) *cobra.Command {
 			if err := a.printJSON(cmd.OutOrStdout(), projects); err != nil {
 				return err
 			}
-			name, _, err := project.Lookup(".")
+			name, _, err := a.needProject(cmd, nil)
 			if errors.Is(err, project.ErrNotSet) {
 				fmt.Fprintln(cmd.ErrOrStderr(), "no wt commands:", err)
 				return nil

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -42,6 +43,15 @@ func projectName(args []string) (name, source string, err error) {
 		return args[0], "the argument", nil
 	}
 	return project.Lookup(".")
+}
+
+// needProject is projectName for a command that has no default project.
+func (a *app) needProject(cmd *cobra.Command, args []string) (name, source string, err error) {
+	name, source, err = projectName(args)
+	if errors.Is(err, project.ErrNotSet) {
+		err = a.notSet(cmd)
+	}
+	return name, source, err
 }
 
 // suggest prints a wt command for each issue. It uses stderr, so that stdout stays JSON.

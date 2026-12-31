@@ -33,7 +33,7 @@ func newLinearNext(a *app) *cobra.Command {
 		Args:              cobra.MaximumNArgs(1),
 		ValidArgsFunction: cobra.NoFileCompletions,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			name, source, err := projectName(args)
+			name, source, err := a.needProject(cmd, args)
 			if err != nil {
 				return err
 			}
