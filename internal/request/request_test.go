@@ -55,10 +55,10 @@ func newServer(t *testing.T) *server {
 	return s
 }
 
-// send runs the real linear_todos template against the test server.
-func (s *server) send(t *testing.T, project string, color Color) (stdout, stderr string, err error) {
+// template returns a real template that calls the test server.
+func (s *server) template(t *testing.T, name string) fstest.MapFS {
 	t.Helper()
-	source, err := embedded.ReadFile("templates/linear_todos.hurl")
+	source, err := embedded.ReadFile("templates/" + name + ".hurl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,13 @@ func (s *server) send(t *testing.T, project string, color Color) (stdout, stderr
 	if !bytes.Contains(source, []byte(url)) {
 		t.Fatal("the template has no Linear URL to replace")
 	}
-	templates := fstest.MapFS{"linear_todos.hurl": {Data: bytes.ReplaceAll(source, []byte(url), []byte(s.URL))}}
+	return fstest.MapFS{name + ".hurl": {Data: bytes.ReplaceAll(source, []byte(url), []byte(s.URL))}}
+}
+
+// send runs the real linear_todos template against the test server.
+func (s *server) send(t *testing.T, project string, color Color) (stdout, stderr string, err error) {
+	t.Helper()
+	templates := s.template(t, "linear_todos")
 	var out, errOut bytes.Buffer
 	r := Runner{Lookup: fakeSecret, HideEnv: []string{"HIDDEN_PASSWORD"}, Stdout: &out, Stderr: &errOut}
 	err = r.run(context.Background(), templates, Request{
@@ -91,6 +97,32 @@ func TestLinearTodos(t *testing.T) {
 		if !strings.Contains(out, "\n          \"identifier\": \"LOG-1\",\n") {
 			t.Errorf("the output is not pretty: %s", out)
 		}
+	}
+}
+
+func TestFetch(t *testing.T) {
+	s := newServer(t)
+	fetch := func() (identifier, stderr string, err error) {
+		var data struct {
+			Issues struct{ Nodes []struct{ Identifier string } }
+		}
+		var errOut bytes.Buffer
+		r := Runner{Lookup: fakeSecret, Stderr: &errOut}
+		err = r.fetch(context.Background(), s.template(t, "linear_todos"), Request{
+			Template: "linear_todos", Vars: map[string]string{"project": "logbook"}, Color: ColorAlways,
+		}, &data)
+		if len(data.Issues.Nodes) > 0 {
+			identifier = data.Issues.Nodes[0].Identifier
+		}
+		return identifier, errOut.String(), err
+	}
+	if got, errOut, err := fetch(); err != nil || got != "LOG-1" {
+		t.Errorf("got %q, %v: %s", got, err, errOut)
+	}
+	s.reply = `{"errors":[{"message":"bad project"}]}`
+	var exit *exec.ExitError
+	if _, errOut, err := fetch(); !errors.As(err, &exit) || !strings.Contains(errOut, "bad project") {
+		t.Errorf("got %v, want the error of hurl: %s", err, errOut)
 	}
 }
 
