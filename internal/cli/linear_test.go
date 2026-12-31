@@ -194,3 +194,27 @@ func TestLinearCurrent(t *testing.T) {
 	l.write(filepath.Join(l.fake, "ActiveIssues.json"), `{"data":{"projects":{"nodes":[]}}}`)
 	l.check(`{ "project": "x", "issues": [] }`, "project: x (from the argument)\n", "linear_current", "x")
 }
+
+func TestLinearNext(t *testing.T) {
+	var nodes []string
+	for _, i := range []struct {
+		id, priority int
+		label        string
+		sortOrder    float64
+	}{{1, 0, "No priority", -9}, {2, 4, "Low", 1}, {3, 1, "Urgent", 1}, {4, 2, "High", 1.5}, {5, 2, "High", -1.5}, {6, 0, "No priority", -10}} {
+		nodes = append(nodes, fmt.Sprintf(`{"identifier":"LB-%d","title":"t","url":"u","branchName":"andxyz/lb-%d-t","priority":%d,"priorityLabel":%q,"prioritySortOrder":%g,"state":{"name":"Todo"}}`,
+			i.id, i.id, i.priority, i.label, i.sortOrder))
+	}
+	l := newLinear(t, map[string]string{"NextIssues": `{"data":{"issues":{"nodes":[` + strings.Join(nodes, ",") + `]}}}`})
+	l.addBranches()
+	l.check("", `project: logbook (from the argument)
+wt switch -c andxyz/lb-3-t
+wt switch -c andxyz/lb-5-t
+wt switch andxyz/lb-4-api-impl-1
+wt switch -c andxyz/lb-2-t
+wt switch -c andxyz/lb-6-login-round3
+`, "linear_next", "logbook")
+	l.write(filepath.Join(l.fake, "NextIssues.json"), `{"data":{"issues":{"nodes":[`+nodes[2]+`]}}}`)
+	l.check(`{ "project": "logbook", "issues": [ { "identifier": "LB-3", "title": "t", "url": "u", "branchName": "andxyz/lb-3-t", "priority": "Urgent", "state": "Todo" } ] }`,
+		"project: logbook (from the argument)\nwt switch -c andxyz/lb-3-t\n", "linear_next", "logbook")
+}

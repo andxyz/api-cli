@@ -68,6 +68,7 @@ func TestCompletion(t *testing.T) {
 		{"linear_active|", ":4\n"},
 		{"linear_done|", ":4\n"},
 		{"linear_current|", ":4\n"},
+		{"linear_next|", ":4\n"},
 		{"secrets|", "lock\t"},
 		{"secrets|get|", "linear/api-key\n:4\n"},
 		{"secrets|set|lin", "linear/api-key\n:4\n"},

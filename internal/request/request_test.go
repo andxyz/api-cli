@@ -140,6 +140,7 @@ func TestTemplates(t *testing.T) {
 		{"linear_active", map[string]string{"Project": "a \"b\""}, map[string]string{"project": "a \"b\""}, map[string]any{"project": "a \"b\""}},
 		{"linear_done", map[string]string{"Project": ""}, map[string]string{"project": ""}, nil},
 		{"linear_done", map[string]string{"Project": "logbook"}, map[string]string{"project": "logbook"}, map[string]any{"project": "logbook"}},
+		{"linear_next", nil, map[string]string{"project": "logbook"}, map[string]any{"project": "logbook"}},
 	} {
 		s.body.Query, s.body.Variables = "", nil
 		var errOut bytes.Buffer
