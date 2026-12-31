@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os/exec"
+	"reflect"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -123,6 +124,34 @@ func TestFetch(t *testing.T) {
 	var exit *exec.ExitError
 	if _, errOut, err := fetch(); !errors.As(err, &exit) || !strings.Contains(errOut, "bad project") {
 		t.Errorf("got %v, want the error of hurl: %s", err, errOut)
+	}
+}
+
+// TestTemplates sends each template with and without its optional parts.
+func TestTemplates(t *testing.T) {
+	s := newServer(t)
+	for _, test := range []struct {
+		name string
+		data any
+		vars map[string]string
+		want map[string]any
+	}{
+		{"linear_active", map[string]string{"Project": ""}, map[string]string{"project": ""}, nil},
+		{"linear_active", map[string]string{"Project": "a \"b\""}, map[string]string{"project": "a \"b\""}, map[string]any{"project": "a \"b\""}},
+	} {
+		s.body.Query, s.body.Variables = "", nil
+		var errOut bytes.Buffer
+		r := Runner{Lookup: fakeSecret, Stderr: &errOut}
+		var data any
+		if err := r.fetch(context.Background(), s.template(t, test.name), Request{Template: test.name, Data: test.data, Vars: test.vars}, &data); err != nil {
+			t.Errorf("%s: %v: %s", test.name, err, errOut.String())
+		}
+		if len(s.body.Variables) != len(test.want) || len(test.want) > 0 && !reflect.DeepEqual(s.body.Variables, test.want) {
+			t.Errorf("%s: variables = %v, want %v", test.name, s.body.Variables, test.want)
+		}
+		if strings.Count(s.body.Query, "{") != strings.Count(s.body.Query, "}") || strings.Contains(s.body.Query, "<%") {
+			t.Errorf("%s: the query is broken: %s", test.name, s.body.Query)
+		}
 	}
 }
 

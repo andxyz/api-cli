@@ -11,7 +11,7 @@ Each task is one commit.
 - [x] T3: Add this plan
 - [x] T4: Read `LINEAR_PROJECT` from the environment or `mise.toml`
 - [x] T5: Use that project in `linear_todos`
-- [ ] T6: Add `linear_active`, with the JSON printer and the `wt` suggestions
+- [x] T6: Add `linear_active`, with the JSON printer and the `wt` suggestions
 - [ ] T7: Add `linear_done`
 - [ ] T8: Add `linear_current`
 - [ ] T9: Add `linear_next`

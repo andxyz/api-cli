@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -69,6 +71,21 @@ func (l linear) variables() string {
 	return string(data)
 }
 
+// check runs a command and compares both outputs. An empty want is not compared.
+func (l linear) check(wantOut, wantErr string, args ...string) {
+	l.t.Helper()
+	out, errOut, err := runBoth(l.t, "", args...)
+	if err != nil {
+		l.t.Fatalf("%v: %v: %s", args, err, errOut)
+	}
+	if wantOut != "" && strings.Join(strings.Fields(out), " ") != strings.Join(strings.Fields(wantOut), " ") {
+		l.t.Errorf("%v: stdout is %s, want %s", args, out, wantOut)
+	}
+	if errOut != wantErr {
+		l.t.Errorf("%v: stderr is %s, want %s", args, errOut, wantErr)
+	}
+}
+
 func TestLinearTodosProject(t *testing.T) {
 	l := newLinear(t, map[string]string{"ProjectTodoIssues": "{}"})
 	check := func(want string, args ...string) {
@@ -91,5 +108,49 @@ func TestLinearTodosProject(t *testing.T) {
 	l.write("mise.toml", "[env]\nLINEAR_PROJECT = \"{{ vars.name }}\"\n")
 	if _, err := run(t, "", "linear_todos"); err == nil || !strings.Contains(err.Error(), "not plain text") {
 		t.Errorf("a template gives %v", err)
+	}
+}
+
+const activeReply = `{"data":{"projects":{"nodes":[
+	{"name":"Side","issues":{"nodes":[]}},
+	{"name":"roomplan","issues":{"nodes":[
+		{"identifier":"LB-25","title":"Rooms","url":"u25","branchName":"andxyz/lb-25-rooms","state":{"name":"In Review"},"stateHistory":{"nodes":[{"startedAt":"2026-12-01T00:00:00.000Z"}]}}]}},
+	{"name":"logbook","issues":{"nodes":[
+		{"identifier":"LB-1","title":"Oldest","url":"u1","branchName":"andxyz/lb-1-oldest","state":{"name":"In Progress"},"stateHistory":{"nodes":[{"startedAt":"2026-12-02T00:00:00.000Z"}]}},
+		{"identifier":"LB-4","title":"API","url":"u4","branchName":"andxyz/lb-4-api","state":{"name":"In Progress"},"stateHistory":{"nodes":[{"startedAt":"2026-12-05T00:00:00.000Z"}]}},
+		{"identifier":"LB-6","title":"Login","url":"u6","branchName":"andxyz/lb-6-login","state":{"name":"In Progress"},"stateHistory":{"nodes":[{"startedAt":"2026-12-04T00:00:00.000Z"}]}},
+		{"identifier":"LB-7","title":"New","url":"u7","branchName":"andxyz/lb-7-new","state":{"name":"In Progress"},"stateHistory":{"nodes":[{"startedAt":"2026-12-03T00:00:00.000Z"}]}}]}}]}}}`
+
+// addBranches gives LB-4 a branch, and LB-6 a branch that is merged and deleted.
+func (l linear) addBranches() {
+	l.t.Helper()
+	l.git("branch", "andxyz/lb-4-api-impl-1")
+	l.git("checkout", "-q", "-b", "work")
+	l.git("commit", "-q", "--allow-empty", "-m", "work")
+	l.git("checkout", "-q", "main")
+	l.git("merge", "-q", "--no-ff", "-m", "Merge pull request #1 from andxyz/andxyz/lb-6-login-round2", "work")
+}
+
+func TestLinearActive(t *testing.T) {
+	l := newLinear(t, map[string]string{"ActiveIssues": activeReply})
+	l.addBranches()
+	const want = `[
+		{"project": "logbook", "issues": [
+			{"identifier": "LB-4", "title": "API", "url": "u4", "branchName": "andxyz/lb-4-api", "state": "In Progress", "statusChangedAt": "2026-12-05T00:00:00Z"},
+			{"identifier": "LB-6", "title": "Login", "url": "u6", "branchName": "andxyz/lb-6-login", "state": "In Progress", "statusChangedAt": "2026-12-04T00:00:00Z"},
+			{"identifier": "LB-7", "title": "New", "url": "u7", "branchName": "andxyz/lb-7-new", "state": "In Progress", "statusChangedAt": "2026-12-03T00:00:00Z"}]},
+		{"project": "roomplan", "issues": [
+			{"identifier": "LB-25", "title": "Rooms", "url": "u25", "branchName": "andxyz/lb-25-rooms", "state": "In Review", "statusChangedAt": "2026-12-01T00:00:00Z"}]}]`
+	var layout bytes.Buffer
+	if err := json.Indent(&layout, []byte(want), "", "  "); err != nil {
+		t.Fatal(err)
+	}
+	l.check(layout.String(), "no wt commands: no Linear project is set for this repo\n", "linear_active")
+	t.Setenv(project.Env, "logbook")
+	l.check(layout.String(), "wt switch andxyz/lb-4-api-impl-1\nwt switch -c andxyz/lb-6-login-round3\nwt switch -c andxyz/lb-7-new\n", "linear_active")
+	t.Setenv(project.Env, "other")
+	l.check("", "", "linear_active", "logbook")
+	if got := l.variables(); got != "project=\"logbook\"\n" {
+		t.Errorf("variables are %s", got)
 	}
 }
