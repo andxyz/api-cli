@@ -12,7 +12,7 @@ import (
 
 func newLinearStart(a *app) *cobra.Command {
 	return &cobra.Command{
-		Use:   "linear_start ISSUE",
+		Use:   "linearstart ISSUE",
 		Short: "Show a Linear issue and the wt command that starts Claude on it",
 		Long:  "Show a Linear issue, such as LB-25. Suggest a wt command that opens its worktree and starts Claude with the issue as the prompt.",
 		Args:  cobra.ExactArgs(1),

@@ -10,7 +10,7 @@ import (
 
 func newLinearActive(a *app) *cobra.Command {
 	return &cobra.Command{
-		Use:   "linear_active [project]",
+		Use:   "linearactive [project]",
 		Short: "List the top 3 issues in progress of each Linear project",
 		Long:  "List the 3 issues in progress of each Linear project with the latest status change. Suggest a wt command for each issue in the project of this repo.",
 		Args:  cobra.MaximumNArgs(1),

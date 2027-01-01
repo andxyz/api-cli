@@ -91,7 +91,7 @@ func TestLinearTodosProject(t *testing.T) {
 	l := newLinear(t, map[string]string{"ProjectTodoIssues": "{}"})
 	check := func(want string, args ...string) {
 		t.Helper()
-		if _, err := run(t, "", append([]string{"linear_todos"}, args...)...); err != nil {
+		if _, err := run(t, "", append([]string{"lineartodos"}, args...)...); err != nil {
 			t.Fatal(err)
 		}
 		if got := l.variables(); got != "project=\""+want+"\"\n" {
@@ -136,11 +136,11 @@ func TestLinearActive(t *testing.T) {
 			{"identifier": "LB-7", "title": "New", "url": "u7", "branchName": "andxyz/lb-7-new", "state": "In Progress", "statusChangedAt": "2026-12-03T00:00:00Z"}]},
 		{"project": "roomplan", "issues": [
 			{"identifier": "LB-25", "title": "Rooms", "url": "u25", "branchName": "andxyz/lb-25-rooms", "state": "In Review", "statusChangedAt": "2026-12-01T00:00:00Z"}]}]`
-	l.check(want, "no wt commands: "+notSetText+"logbook\n", "linear_active")
+	l.check(want, "no wt commands: "+notSetText+"logbook\n", "linearactive")
 	t.Setenv(project.Env, "logbook")
-	l.check(want, "wt switch andxyz/lb-4-api-impl-1\nwt switch -c andxyz/lb-6-login-round3\nwt switch -c andxyz/lb-7-new\n", "linear_active")
+	l.check(want, "wt switch andxyz/lb-4-api-impl-1\nwt switch -c andxyz/lb-6-login-round3\nwt switch -c andxyz/lb-7-new\n", "linearactive")
 	t.Setenv(project.Env, "other")
-	l.check("", "", "linear_active", "logbook")
+	l.check("", "", "linearactive", "logbook")
 	if got := l.variables(); got != "project=\"logbook\"\n" {
 		t.Errorf("variables are %s", got)
 	}
@@ -154,7 +154,7 @@ func TestLinearDone(t *testing.T) {
 	newLinear(t, map[string]string{"DoneIssues": `{"data":{"projects":{"nodes":[{"project":"empty","issues":{"nodes":[]}},
 		{"project":"old","issues":{"nodes":[{"identifier":"LB-99","title":"t","url":"u","completedAt":"2026-11-01T00:00:00.000Z"}]}},
 		{"project":"logbook","issues":{"nodes":[` + strings.Join(nodes, ",") + `]}}]}}}`})
-	out, errOut, err := runBoth(t, "", "linear_done")
+	out, errOut, err := runBoth(t, "", "lineardone")
 	if err != nil || errOut != "" {
 		t.Fatalf("%v: %s", err, errOut)
 	}
@@ -175,13 +175,13 @@ func TestLinearCurrent(t *testing.T) {
 		{"identifier":"LB-25","title":"Rooms","url":"u25","branchName":"andxyz/lb-25-rooms","state":{"name":"In Review"},"statusChangedAt":{"nodes":[{"startedAt":"2026-12-01T00:00:00.000Z"}]}}]}}]}}}`})
 	const want = `{ "project": "roomplan", "issues": [ {
 		"identifier": "LB-25", "title": "Rooms", "url": "u25", "branchName": "andxyz/lb-25-rooms", "state": "In Review", "statusChangedAt": "2026-12-01T00:00:00Z" } ] }`
-	if _, err := run(t, "", "linear_current"); !errors.Is(err, project.ErrNotSet) {
+	if _, err := run(t, "", "linearcurrent"); !errors.Is(err, project.ErrNotSet) {
 		t.Errorf("without a project: got %v", err)
 	}
 	l.write("mise.toml", "[env]\nLINEAR_PROJECT = \"roomplan\"\n")
-	l.check(want, "project: roomplan (from mise.toml)\nwt switch -c andxyz/lb-25-rooms\n", "linear_current")
+	l.check(want, "project: roomplan (from mise.toml)\nwt switch -c andxyz/lb-25-rooms\n", "linearcurrent")
 	l.write(filepath.Join(l.fake, "ActiveIssues.json"), `{"data":{"projects":{"nodes":[]}}}`)
-	l.check(`{ "project": "x", "issues": [] }`, "project: x (from the argument)\n", "linear_current", "x")
+	l.check(`{ "project": "x", "issues": [] }`, "project: x (from the argument)\n", "linearcurrent", "x")
 }
 
 func TestLinearNext(t *testing.T) {
@@ -202,10 +202,10 @@ wt switch -c andxyz/lb-5-t
 wt switch andxyz/lb-4-api-impl-1
 wt switch -c andxyz/lb-2-t
 wt switch -c andxyz/lb-6-login-round3
-`, "linear_next", "logbook")
+`, "linearnext", "logbook")
 	l.write(filepath.Join(l.fake, "NextIssues.json"), `{"data":{"issues":{"nodes":[`+nodes[2]+`]}}}`)
 	l.check(`{ "project": "logbook", "issues": [ { "identifier": "LB-3", "title": "t", "url": "u", "branchName": "andxyz/lb-3-t", "priority": "Urgent", "state": "Todo" } ] }`,
-		"project: logbook (from the argument)\nwt switch -c andxyz/lb-3-t\n", "linear_next", "logbook")
+		"project: logbook (from the argument)\nwt switch -c andxyz/lb-3-t\n", "linearnext", "logbook")
 }
 
 func TestNotSet(t *testing.T) {
@@ -216,7 +216,7 @@ func TestNotSet(t *testing.T) {
 		{"identifier":"LB-25","project":{"name":"room plan"}}]}}}`})
 	check := func(want string) {
 		t.Helper()
-		for _, command := range []string{"linear_current", "linear_next"} {
+		for _, command := range []string{"linearcurrent", "linearnext"} {
 			if _, err := run(t, "", command); err == nil || err.Error() != notSetText+want {
 				t.Errorf("%s: got %v, want %s", command, err, want)
 			}
@@ -235,20 +235,20 @@ func TestNotSet(t *testing.T) {
 func TestLinearStart(t *testing.T) {
 	l := newLinear(t, map[string]string{"Issue": `{"data":{"issue":{"identifier":"LB-7","title":"It's {{ branch }} $(id) \\","url":"u7","branchName":"andxyz/lb-7-new","description":"one\ntwo","state":{"name":"Todo"},"project":null}}}`})
 	l.check(`{ "identifier": "LB-7", "title": "It's {{ branch }} $(id) \\", "url": "u7", "branchName": "andxyz/lb-7-new", "state": "Todo", "description": "one\ntwo" }`,
-		`wt switch -c andxyz/lb-7-new -x claude -- 'LB-7: It'\''s  branch  $(id) '`+"\n", "linear_start", "LB-7")
+		`wt switch -c andxyz/lb-7-new -x claude -- 'LB-7: It'\''s  branch  $(id) '`+"\n", "linearstart", "LB-7")
 	l.git("branch", "andxyz/lb-7-impl-1")
-	l.check("", `wt switch andxyz/lb-7-impl-1 -x claude -- 'LB-7: It'\''s  branch  $(id) '`+"\n", "linear_start", "LB-7")
+	l.check("", `wt switch andxyz/lb-7-impl-1 -x claude -- 'LB-7: It'\''s  branch  $(id) '`+"\n", "linearstart", "LB-7")
 }
 
 func TestLinearFollowup(t *testing.T) {
 	l := newLinear(t, map[string]string{"Issue": `{"data":{"issue":{"identifier":"LB-6","title":"Login","url":"u6","branchName":"andxyz/lb-6-login","description":"long","state":{"name":"Done"},"project":{"name":"logbook"}}}}`})
-	if _, err := run(t, "", "linear_followup"); err == nil || !strings.Contains(err.Error(), "no issue") {
+	if _, err := run(t, "", "linearfollowup"); err == nil || !strings.Contains(err.Error(), "no issue") {
 		t.Errorf("on main: got %v", err)
 	}
-	l.check("", "wt switch -c andxyz/lb-6-login\n", "linear_followup", "LB-6")
+	l.check("", "wt switch -c andxyz/lb-6-login\n", "linearfollowup", "LB-6")
 	l.addBranches()
 	const want = `{ "identifier": "LB-6", "title": "Login", "url": "u6", "branchName": "andxyz/lb-6-login", "state": "Done", "project": "logbook", "branches": [ %s ] }`
-	l.check(fmt.Sprintf(want, `"andxyz/lb-6-login-round2"`), "wt switch -c andxyz/lb-6-login-round3\n", "linear_followup", "lb-6")
+	l.check(fmt.Sprintf(want, `"andxyz/lb-6-login-round2"`), "wt switch -c andxyz/lb-6-login-round3\n", "linearfollowup", "lb-6")
 	l.git("checkout", "-q", "-b", "andxyz/lb-6-tests-1")
-	l.check("", "wt switch -c andxyz/lb-6-tests-2\n", "linear_followup")
+	l.check("", "wt switch -c andxyz/lb-6-tests-2\n", "linearfollowup")
 }

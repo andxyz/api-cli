@@ -12,7 +12,7 @@ import (
 
 func newLinearNext(a *app) *cobra.Command {
 	return &cobra.Command{
-		Use:   "linear_next [project]",
+		Use:   "linearnext [project]",
 		Short: "List the top 5 Todo issues of this repo's project",
 		Long:  "List the 5 Todo issues with the highest priority, in the manual order of Linear if the priority is equal. Suggest a wt command for each. The default project is LINEAR_PROJECT from the environment or mise.toml.",
 		Args:  cobra.MaximumNArgs(1),

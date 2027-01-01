@@ -4,7 +4,7 @@ import "github.com/spf13/cobra"
 
 func newLinearCurrent(a *app) *cobra.Command {
 	return &cobra.Command{
-		Use:   "linear_current [project]",
+		Use:   "linearcurrent [project]",
 		Short: "List the top 5 issues in progress of this repo's project",
 		Long:  "List the 5 issues in progress with the latest status change, and suggest a wt command for each. The default project is LINEAR_PROJECT from the environment or mise.toml.",
 		Args:  cobra.MaximumNArgs(1),

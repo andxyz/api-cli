@@ -1,6 +1,6 @@
 # api-cli
 
-`aapi` turns API calls into short terminal commands, such as `aapi linear_todos` to list your Linear todos. It keeps your API keys in encrypted files on your computer, and one password unlocks them all.
+`aapi` turns API calls into short terminal commands, such as `aapi lineartodos` to list your Linear todos. It keeps your API keys in encrypted files on your computer, and one password unlocks them all.
 
 ![Typing aapi and pressing Tab lists the commands. Running aapi linear_todos prints two Linear issues as colored JSON.](docs/linear_todos.gif)
 
@@ -13,18 +13,20 @@ You need macOS or Linux, [mise](https://mise.jdx.dev), and [hurl](https://hurl.d
 3. Run `aapi secrets init` and choose a password
 4. Create a personal API key in your Linear settings. Then run `aapi secrets set linear/api-key` and paste the key
 5. In each repo that has a Linear project, run `mise set LINEAR_PROJECT="name of the project"` and commit `mise.toml`
+6. For `ghrecent`, install [gh](https://cli.github.com) and run `gh auth login`
 
 ## Use
 
 | Command | What it does |
 | --- | --- |
-| `aapi linear_todos [project]` | Lists the Todo issues of a project |
-| `aapi linear_current [project]` | Lists the 5 issues in progress with the latest status change |
-| `aapi linear_next [project]` | Lists the 5 Todo issues with the highest priority |
-| `aapi linear_active [project]` | Lists the top 3 issues in progress, for each project |
-| `aapi linear_done [project]` | Lists the last 10 completed issues, for each project |
-| `aapi linear_start ISSUE` | Shows an issue, such as `LB-25`, and the command that starts Claude on it in a worktree |
-| `aapi linear_followup [ISSUE]` | Suggests the next branch for an issue that already has one. The default is the issue of the current branch |
+| `aapi lineartodos [project]` | Lists the Todo issues of a project |
+| `aapi linearcurrent [project]` | Lists the 5 issues in progress with the latest status change |
+| `aapi linearnext [project]` | Lists the 5 Todo issues with the highest priority |
+| `aapi linearactive [project]` | Lists the top 3 issues in progress, for each project |
+| `aapi lineardone [project]` | Lists the last 10 completed issues, for each project |
+| `aapi linearstart ISSUE` | Shows an issue, such as `LB-25`, and the command that starts Claude on it in a worktree |
+| `aapi linearfollowup [ISSUE]` | Suggests the next branch for an issue that already has one. The default is the issue of the current branch |
+| `aapi ghrecent` | Lists the 10 GitHub repos that you own with the latest push. Each one has its URL and its pull requests URL |
 | `aapi secrets set NAME` | Stores or replaces a secret. Add `-` to read it from stdin |
 | `aapi secrets get NAME` | Prints a secret |
 | `aapi secrets list` | Prints the names of your secrets |
@@ -35,14 +37,14 @@ You need macOS or Linux, [mise](https://mise.jdx.dev), and [hurl](https://hurl.d
 
 ### The project of a repo
 
-`linear_todos`, `linear_current` and `linear_next` use the project in `LINEAR_PROJECT`. `aapi` reads it from the environment, or else from `[env]` in the nearest `mise.toml`. If no project is set, `linear_todos` uses `logbook`. The other two print a `mise set` command with a suggested name.
+`lineartodos`, `linearcurrent` and `linearnext` use the project in `LINEAR_PROJECT`. `aapi` reads it from the environment, or else from `[env]` in the nearest `mise.toml`. If no project is set, `lineartodos` uses `logbook`. The other two print a `mise set` command with a suggested name.
 
 ### Suggested wt commands
 
 Most Linear commands end with [`wt`](https://worktrunk.dev) commands that you can copy and run. `aapi` never runs them.
 
 ```text
-$ aapi linear_current > /dev/null
+$ aapi linearcurrent > /dev/null
 project: api-cli (from mise.toml)
 wt switch andxyz/lb-23-template-ideas
 ```
@@ -61,7 +63,9 @@ wt switch andxyz/lb-23-template-ideas
 
 ## How it works
 
-Each command has a small request template. `aapi` fills in the template and adds the key that it needs. Then `hurl` sends the request. `hurl` or `aapi` prints the answer as JSON.
+Each Linear command has a small request template. `aapi` fills in the template and adds the key that it needs. Then `hurl` sends the request. `hurl` or `aapi` prints the answer as JSON.
+
+`ghrecent` runs `gh` instead. `gh` has its own login, so this command needs no API key and no password.
 
 ### Tech details
 
@@ -69,7 +73,7 @@ Each command has a small request template. `aapi` fills in the template and adds
 - **Requests:** [hurl](https://hurl.dev) files, built into the binary. Go templates use `<% %>`, because hurl already uses `{{ }}`.
 - **Secrets:** [age](https://github.com/FiloSottile/age) files in `~/.local/share/andxyz-com-api-cli`. The password unlocks one private key, and that key decrypts every secret. Secrets go to hurl through a pipe, never on the command line.
 - **Staying unlocked:** the unlocked key is in the Keychain on macOS and in the kernel keyring on Linux. Go picks the right code at build time.
-- **New commands:** add a template in `internal/request/templates` and a Go file in `internal/cli`. Run `mise run test_everything` before you commit.
+- **New commands:** for an API that needs a stored key, add a template in `internal/request/templates` and a Go file in `internal/cli`. Run `mise run test_everything` before you commit.
 - **Design history:** [planning/porting-to-golang-cli-and-hurl.md](planning/porting-to-golang-cli-and-hurl.md) and [planning/linear-templates.md](planning/linear-templates.md)
 
 ```mermaid
