@@ -1,5 +1,5 @@
-// Package cli defines the commands of aapi. Each API command has its own file
-// and a template in internal/request/templates.
+// Package cli defines the commands of aapi. Each API command has its own file.
+// Linear commands also have a template in internal/request/templates.
 package cli
 
 import (
@@ -30,7 +30,7 @@ func Execute() int {
 	}
 	var exit *exec.ExitError
 	if errors.As(err, &exit) && exit.ExitCode() > 0 {
-		return exit.ExitCode() // hurl has already printed the problem
+		return exit.ExitCode() // hurl or gh has already printed the problem
 	}
 	fmt.Fprintln(os.Stderr, "error:", err)
 	return 1
@@ -64,6 +64,7 @@ func newRoot(v *vault.Vault) *cobra.Command {
 	root.AddCommand(
 		newLinearTodos(a), newLinearActive(a), newLinearDone(a), newLinearCurrent(a), newLinearNext(a),
 		newLinearStart(a), newLinearFollowup(a),
+		newGhRecent(a),
 		newSecrets(a),
 	)
 	return root
