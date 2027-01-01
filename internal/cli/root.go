@@ -60,6 +60,7 @@ func newRoot(v *vault.Vault) *cobra.Command {
 	if err != nil {
 		panic(err) // the flag name is wrong
 	}
+	root.CompletionOptions.SetDefaultShellCompDirective(cobra.ShellCompDirectiveNoFileComp)
 	root.AddCommand(
 		newLinearTodos(a), newLinearActive(a), newLinearDone(a), newLinearCurrent(a), newLinearNext(a),
 		newLinearStart(a), newLinearFollowup(a),
@@ -71,10 +72,14 @@ func newRoot(v *vault.Vault) *cobra.Command {
 // send runs a template and prints the response.
 func (a *app) send(cmd *cobra.Command, req request.Request) error {
 	req.Color = request.Color(a.color)
+	return a.runner(cmd).Run(cmd.Context(), req)
+}
+
+func (a *app) runner(cmd *cobra.Command) request.Runner {
 	return request.Runner{
 		Lookup:  a.vault.Get,
 		HideEnv: []string{vault.PasswordEnv},
 		Stdout:  cmd.OutOrStdout(),
 		Stderr:  cmd.ErrOrStderr(),
-	}.Run(cmd.Context(), req)
+	}
 }

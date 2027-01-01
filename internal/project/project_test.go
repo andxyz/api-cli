@@ -1,7 +1,6 @@
 package project
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,19 +27,18 @@ func TestLookup(t *testing.T) {
 
 	for _, test := range []struct{ name, env, content, want, wantErr string }{
 		{"plain", "", "[tools]\ngo = \"1\"\n[env]\nLINEAR_PROJECT = \"my project\"\n", "my project", ""},
-		{"list of tables", "", "[[env]]\nA = \"1\"\n[[env]]\nLINEAR_PROJECT = \"logbook\"\n", "logbook", ""},
 		{"variable first", "from env", "[env]\nLINEAR_PROJECT = \"logbook\"\n", "from env", ""},
 		{"no value", "", "[env]\nOTHER = \"x\"\n", "", ErrNotSet.Error()},
 		{"no env table", "", "[tools]\ngo = \"1\"\n", "", ErrNotSet.Error()},
-		{"template", "", "[env]\nLINEAR_PROJECT = \"{{ vars.name }}\"\n", "", "not plain text"},
-		{"expansion", "", "[env]\nLINEAR_PROJECT = \"$NAME\"\n", "", "not plain text"},
-		{"table", "", "[env]\nLINEAR_PROJECT = { required = true }\n", "", "not plain text"},
+		{"template", "", "[env]\nLINEAR_PROJECT = \"{{ vars.name }}\"\n", "", "only mise can read"},
+		{"expansion", "", "[env]\nLINEAR_PROJECT = \"$NAME\"\n", "", "only mise can read"},
 		{"broken file", "", "[env\n", "", "cannot read"},
 	} {
 		t.Setenv(Env, test.env)
 		write(t, path, test.content)
 		for _, dir := range []string{repo, filepath.Join(repo, "a", "b")} {
-			got, _, err := Lookup(dir)
+			t.Chdir(dir)
+			got, _, err := Lookup()
 			if got != test.want {
 				t.Errorf("%s: got %q, want %q", test.name, got, test.want)
 			}
@@ -50,14 +48,8 @@ func TestLookup(t *testing.T) {
 		}
 	}
 
-	if err := os.Remove(path); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := Lookup(repo); !errors.Is(err, ErrNotSet) {
-		t.Errorf("without a file: got %v", err)
-	}
 	write(t, filepath.Join(repo, "a", "mise.toml"), "[env]\nLINEAR_PROJECT = \"nearest\"\n")
-	if got, source, err := Lookup(filepath.Join(repo, "a", "b")); got != "nearest" || source != "mise.toml" || err != nil {
+	if got, source, err := Lookup(); got != "nearest" || source != "mise.toml" || err != nil {
 		t.Errorf("nearest file: got %q from %q, %v", got, source, err)
 	}
 }

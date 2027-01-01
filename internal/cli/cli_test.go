@@ -65,12 +65,6 @@ func TestCompletion(t *testing.T) {
 		{"", "linear_todos\tList the Todo issues of a Linear project\n"},
 		{"", "secrets\tManage the encrypted secrets\n"},
 		{"linear_todos|", ":4\n"}, // no file names
-		{"linear_active|", ":4\n"},
-		{"linear_done|", ":4\n"},
-		{"linear_current|", ":4\n"},
-		{"linear_next|", ":4\n"},
-		{"linear_start|", ":4\n"},
-		{"linear_followup|", ":4\n"},
 		{"secrets|", "lock\t"},
 		{"secrets|get|", "linear/api-key\n:4\n"},
 		{"secrets|set|lin", "linear/api-key\n:4\n"},

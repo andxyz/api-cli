@@ -16,8 +16,8 @@ query NextIssues($project: String!) {
       title
       url
       branchName
-      priority
-      priorityLabel
+      priority: priorityLabel
+      rank: priority
       prioritySortOrder
       state { name }
     }

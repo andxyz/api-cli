@@ -6,52 +6,40 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"strings"
 
 	"golang.org/x/term"
 
 	"github.com/andxyz/api-cli/internal/request"
 )
 
-var jsonToken = regexp.MustCompile(`"(?:[^"\\]|\\.)*"|[{}\[\],:]`)
+var jsonToken = regexp.MustCompile(`"(?:[^"\\]|\\.)*":?|[{}\[\],]`)
 
 // printJSON prints the value with the layout and the colors of hurl.
 func (a *app) printJSON(out io.Writer, value any) error {
-	var text bytes.Buffer
-	encoder := json.NewEncoder(&text)
+	var buffer bytes.Buffer
+	encoder := json.NewEncoder(&buffer)
 	encoder.SetEscapeHTML(false)
 	encoder.SetIndent("", "  ")
 	if err := encoder.Encode(value); err != nil {
 		return err
 	}
-	if !useColor(request.Color(a.color), out) {
-		_, err := out.Write(text.Bytes())
-		return err
+	text := buffer.String()
+	color := request.Color(a.color) == request.ColorAlways
+	if file, ok := out.(*os.File); ok && request.Color(a.color) == request.ColorAuto {
+		color = os.Getenv("NO_COLOR") == "" && term.IsTerminal(int(file.Fd()))
 	}
-	var colored bytes.Buffer
-	last := 0
-	for _, at := range jsonToken.FindAllIndex(text.Bytes(), -1) {
-		color := "\x1b[1;39m" // punctuation
-		if text.Bytes()[at[0]] == '"' {
-			color = "\x1b[0;32m"
-			if text.Bytes()[at[1]] == ':' {
-				color = "\x1b[1;34m"
+	if color {
+		text = jsonToken.ReplaceAllStringFunc(text, func(token string) string {
+			if key, ok := strings.CutSuffix(token, ":"); ok {
+				return "\x1b[1;34m" + key + "\x1b[0m\x1b[1;39m:\x1b[0m"
 			}
-		}
-		colored.Write(text.Bytes()[last:at[0]])
-		colored.WriteString(color)
-		colored.Write(text.Bytes()[at[0]:at[1]])
-		colored.WriteString("\x1b[0m")
-		last = at[1]
+			if token[0] == '"' {
+				return "\x1b[0;32m" + token + "\x1b[0m"
+			}
+			return "\x1b[1;39m" + token + "\x1b[0m"
+		})
 	}
-	colored.Write(text.Bytes()[last:])
-	_, err := out.Write(colored.Bytes())
+	_, err := io.WriteString(out, text)
 	return err
-}
-
-func useColor(color request.Color, out io.Writer) bool {
-	if color != request.ColorAuto {
-		return color == request.ColorAlways
-	}
-	file, ok := out.(*os.File)
-	return ok && os.Getenv("NO_COLOR") == "" && term.IsTerminal(int(file.Fd()))
 }

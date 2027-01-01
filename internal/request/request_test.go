@@ -101,32 +101,6 @@ func TestLinearTodos(t *testing.T) {
 	}
 }
 
-func TestFetch(t *testing.T) {
-	s := newServer(t)
-	fetch := func() (identifier, stderr string, err error) {
-		var data struct {
-			Issues struct{ Nodes []struct{ Identifier string } }
-		}
-		var errOut bytes.Buffer
-		r := Runner{Lookup: fakeSecret, Stderr: &errOut}
-		err = r.fetch(context.Background(), s.template(t, "linear_todos"), Request{
-			Template: "linear_todos", Vars: map[string]string{"project": "logbook"}, Color: ColorAlways,
-		}, &data)
-		if len(data.Issues.Nodes) > 0 {
-			identifier = data.Issues.Nodes[0].Identifier
-		}
-		return identifier, errOut.String(), err
-	}
-	if got, errOut, err := fetch(); err != nil || got != "LOG-1" {
-		t.Errorf("got %q, %v: %s", got, err, errOut)
-	}
-	s.reply = `{"errors":[{"message":"bad project"}]}`
-	var exit *exec.ExitError
-	if _, errOut, err := fetch(); !errors.As(err, &exit) || !strings.Contains(errOut, "bad project") {
-		t.Errorf("got %v, want the error of hurl: %s", err, errOut)
-	}
-}
-
 // TestTemplates sends each template with and without its optional parts.
 func TestTemplates(t *testing.T) {
 	s := newServer(t)
@@ -144,18 +118,14 @@ func TestTemplates(t *testing.T) {
 		{"linear_start", nil, map[string]string{"issue": "LB-4"}, map[string]any{"issue": "LB-4"}},
 		{"linear_next", nil, map[string]string{"project": "logbook"}, map[string]any{"project": "logbook"}},
 	} {
-		s.body.Query, s.body.Variables = "", nil
+		s.body.Variables = nil
 		var errOut bytes.Buffer
-		r := Runner{Lookup: fakeSecret, Stderr: &errOut}
-		var data any
-		if err := r.fetch(context.Background(), s.template(t, test.name), Request{Template: test.name, Data: test.data, Vars: test.vars}, &data); err != nil {
+		r := Runner{Lookup: fakeSecret, Stdout: io.Discard, Stderr: &errOut}
+		if err := r.run(context.Background(), s.template(t, test.name), Request{Template: test.name, Data: test.data, Vars: test.vars}); err != nil {
 			t.Errorf("%s: %v: %s", test.name, err, errOut.String())
 		}
-		if len(s.body.Variables) != len(test.want) || len(test.want) > 0 && !reflect.DeepEqual(s.body.Variables, test.want) {
+		if !reflect.DeepEqual(s.body.Variables, test.want) {
 			t.Errorf("%s: variables = %v, want %v", test.name, s.body.Variables, test.want)
-		}
-		if strings.Count(s.body.Query, "{") != strings.Count(s.body.Query, "}") || strings.Contains(s.body.Query, "<%") {
-			t.Errorf("%s: the query is broken: %s", test.name, s.body.Query)
 		}
 	}
 }

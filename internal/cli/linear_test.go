@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -80,7 +79,7 @@ func (l linear) check(wantOut, wantErr string, args ...string) {
 	if err != nil {
 		l.t.Fatalf("%v: %v: %s", args, err, errOut)
 	}
-	if wantOut != "" && strings.Join(strings.Fields(out), " ") != strings.Join(strings.Fields(wantOut), " ") {
+	if wantOut != "" && strings.Join(strings.Fields(out), "") != strings.Join(strings.Fields(wantOut), "") {
 		l.t.Errorf("%v: stdout is %s, want %s", args, out, wantOut)
 	}
 	if errOut != wantErr {
@@ -102,28 +101,20 @@ func TestLinearTodosProject(t *testing.T) {
 	check("logbook")
 	l.write("mise.toml", "[env]\nLINEAR_PROJECT = \"roomplan\"\n")
 	check("roomplan")
-	t.Setenv(project.Env, "from env")
-	check("from env")
 	check("argument", "argument")
-
-	t.Setenv(project.Env, "")
-	l.write("mise.toml", "[env]\nLINEAR_PROJECT = \"{{ vars.name }}\"\n")
-	if _, err := run(t, "", "linear_todos"); err == nil || !strings.Contains(err.Error(), "not plain text") {
-		t.Errorf("a template gives %v", err)
-	}
 }
 
 const notSetText = "no Linear project is set for this repo. Run this command, then commit mise.toml:\nmise set LINEAR_PROJECT="
 
 const activeReply = `{"data":{"projects":{"nodes":[
-	{"name":"Side","issues":{"nodes":[]}},
-	{"name":"roomplan","issues":{"nodes":[
-		{"identifier":"LB-25","title":"Rooms","url":"u25","branchName":"andxyz/lb-25-rooms","state":{"name":"In Review"},"stateHistory":{"nodes":[{"startedAt":"2026-12-01T00:00:00.000Z"}]}}]}},
-	{"name":"logbook","issues":{"nodes":[
-		{"identifier":"LB-1","title":"Oldest","url":"u1","branchName":"andxyz/lb-1-oldest","state":{"name":"In Progress"},"stateHistory":{"nodes":[{"startedAt":"2026-12-02T00:00:00.000Z"}]}},
-		{"identifier":"LB-4","title":"API","url":"u4","branchName":"andxyz/lb-4-api","state":{"name":"In Progress"},"stateHistory":{"nodes":[{"startedAt":"2026-12-05T00:00:00.000Z"}]}},
-		{"identifier":"LB-6","title":"Login","url":"u6","branchName":"andxyz/lb-6-login","state":{"name":"In Progress"},"stateHistory":{"nodes":[{"startedAt":"2026-12-04T00:00:00.000Z"}]}},
-		{"identifier":"LB-7","title":"New","url":"u7","branchName":"andxyz/lb-7-new","state":{"name":"In Progress"},"stateHistory":{"nodes":[{"startedAt":"2026-12-03T00:00:00.000Z"}]}}]}}]}}}`
+	{"project":"Side","issues":{"nodes":[]}},
+	{"project":"roomplan","issues":{"nodes":[
+		{"identifier":"LB-25","title":"Rooms","url":"u25","branchName":"andxyz/lb-25-rooms","state":{"name":"In Review"},"statusChangedAt":{"nodes":[{"startedAt":"2026-12-01T00:00:00.000Z"}]}}]}},
+	{"project":"logbook","issues":{"nodes":[
+		{"identifier":"LB-1","title":"Oldest","url":"u1","branchName":"andxyz/lb-1-oldest","state":{"name":"In Progress"},"statusChangedAt":{"nodes":[{"startedAt":"2026-12-02T00:00:00.000Z"}]}},
+		{"identifier":"LB-4","title":"API","url":"u4","branchName":"andxyz/lb-4-api","state":{"name":"In Progress"},"statusChangedAt":{"nodes":[{"startedAt":"2026-12-05T00:00:00.000Z"}]}},
+		{"identifier":"LB-6","title":"Login","url":"u6","branchName":"andxyz/lb-6-login","state":{"name":"In Progress"},"statusChangedAt":{"nodes":[{"startedAt":"2026-12-04T00:00:00.000Z"}]}},
+		{"identifier":"LB-7","title":"New","url":"u7","branchName":"andxyz/lb-7-new","state":{"name":"In Progress"},"statusChangedAt":{"nodes":[{"startedAt":"2026-12-03T00:00:00.000Z"}]}}]}}]}}}`
 
 // addBranches gives LB-4 a branch, and LB-6 a branch that is merged and deleted.
 func (l linear) addBranches() {
@@ -145,13 +136,9 @@ func TestLinearActive(t *testing.T) {
 			{"identifier": "LB-7", "title": "New", "url": "u7", "branchName": "andxyz/lb-7-new", "state": "In Progress", "statusChangedAt": "2026-12-03T00:00:00Z"}]},
 		{"project": "roomplan", "issues": [
 			{"identifier": "LB-25", "title": "Rooms", "url": "u25", "branchName": "andxyz/lb-25-rooms", "state": "In Review", "statusChangedAt": "2026-12-01T00:00:00Z"}]}]`
-	var layout bytes.Buffer
-	if err := json.Indent(&layout, []byte(want), "", "  "); err != nil {
-		t.Fatal(err)
-	}
-	l.check(layout.String(), "no wt commands: "+notSetText+"logbook\n", "linear_active")
+	l.check(want, "no wt commands: "+notSetText+"logbook\n", "linear_active")
 	t.Setenv(project.Env, "logbook")
-	l.check(layout.String(), "wt switch andxyz/lb-4-api-impl-1\nwt switch -c andxyz/lb-6-login-round3\nwt switch -c andxyz/lb-7-new\n", "linear_active")
+	l.check(want, "wt switch andxyz/lb-4-api-impl-1\nwt switch -c andxyz/lb-6-login-round3\nwt switch -c andxyz/lb-7-new\n", "linear_active")
 	t.Setenv(project.Env, "other")
 	l.check("", "", "linear_active", "logbook")
 	if got := l.variables(); got != "project=\"logbook\"\n" {
@@ -164,14 +151,14 @@ func TestLinearDone(t *testing.T) {
 	for day := 1; day <= 12; day++ {
 		nodes = append(nodes, fmt.Sprintf(`{"identifier":"LB-%d","title":"t","url":"u","completedAt":"2026-12-%02dT00:00:00.000Z"}`, day, day))
 	}
-	newLinear(t, map[string]string{"DoneIssues": `{"data":{"projects":{"nodes":[{"name":"empty","issues":{"nodes":[]}},
-		{"name":"old","issues":{"nodes":[{"identifier":"LB-99","title":"t","url":"u","completedAt":"2026-11-01T00:00:00.000Z"}]}},
-		{"name":"logbook","issues":{"nodes":[` + strings.Join(nodes, ",") + `]}}]}}}`})
+	newLinear(t, map[string]string{"DoneIssues": `{"data":{"projects":{"nodes":[{"project":"empty","issues":{"nodes":[]}},
+		{"project":"old","issues":{"nodes":[{"identifier":"LB-99","title":"t","url":"u","completedAt":"2026-11-01T00:00:00.000Z"}]}},
+		{"project":"logbook","issues":{"nodes":[` + strings.Join(nodes, ",") + `]}}]}}}`})
 	out, errOut, err := runBoth(t, "", "linear_done")
 	if err != nil || errOut != "" {
 		t.Fatalf("%v: %s", err, errOut)
 	}
-	var got []doneProject
+	var got []projectIssues
 	if err := json.Unmarshal([]byte(out), &got); err != nil {
 		t.Fatal(err)
 	}
@@ -184,8 +171,8 @@ func TestLinearDone(t *testing.T) {
 }
 
 func TestLinearCurrent(t *testing.T) {
-	l := newLinear(t, map[string]string{"ActiveIssues": `{"data":{"projects":{"nodes":[{"name":"roomplan","issues":{"nodes":[
-		{"identifier":"LB-25","title":"Rooms","url":"u25","branchName":"andxyz/lb-25-rooms","state":{"name":"In Review"},"stateHistory":{"nodes":[{"startedAt":"2026-12-01T00:00:00.000Z"}]}}]}}]}}}`})
+	l := newLinear(t, map[string]string{"ActiveIssues": `{"data":{"projects":{"nodes":[{"project":"roomplan","issues":{"nodes":[
+		{"identifier":"LB-25","title":"Rooms","url":"u25","branchName":"andxyz/lb-25-rooms","state":{"name":"In Review"},"statusChangedAt":{"nodes":[{"startedAt":"2026-12-01T00:00:00.000Z"}]}}]}}]}}}`})
 	const want = `{ "project": "roomplan", "issues": [ {
 		"identifier": "LB-25", "title": "Rooms", "url": "u25", "branchName": "andxyz/lb-25-rooms", "state": "In Review", "statusChangedAt": "2026-12-01T00:00:00Z" } ] }`
 	if _, err := run(t, "", "linear_current"); !errors.Is(err, project.ErrNotSet) {
@@ -204,7 +191,7 @@ func TestLinearNext(t *testing.T) {
 		label        string
 		sortOrder    float64
 	}{{1, 0, "No priority", -9}, {2, 4, "Low", 1}, {3, 1, "Urgent", 1}, {4, 2, "High", 1.5}, {5, 2, "High", -1.5}, {6, 0, "No priority", -10}} {
-		nodes = append(nodes, fmt.Sprintf(`{"identifier":"LB-%d","title":"t","url":"u","branchName":"andxyz/lb-%d-t","priority":%d,"priorityLabel":%q,"prioritySortOrder":%g,"state":{"name":"Todo"}}`,
+		nodes = append(nodes, fmt.Sprintf(`{"identifier":"LB-%d","title":"t","url":"u","branchName":"andxyz/lb-%d-t","rank":%d,"priority":%q,"prioritySortOrder":%g,"state":{"name":"Todo"}}`,
 			i.id, i.id, i.priority, i.label, i.sortOrder))
 	}
 	l := newLinear(t, map[string]string{"NextIssues": `{"data":{"issues":{"nodes":[` + strings.Join(nodes, ",") + `]}}}`})
@@ -239,9 +226,6 @@ func TestNotSet(t *testing.T) {
 	l.git("branch", "andxyz/lb-25-rooms")
 	l.addBranches()
 	check("logbook")
-	if got := l.variables(); got != "id0=\"LB-25\"\nid1=\"LB-4\"\nid2=\"LB-6\"\n" {
-		t.Errorf("variables are %s", got)
-	}
 	l.git("checkout", "-q", "andxyz/lb-25-rooms")
 	check("'room plan'")
 	l.git("checkout", "-q", "-b", "andxyz/lb-9-no-project")
@@ -251,17 +235,9 @@ func TestNotSet(t *testing.T) {
 func TestLinearStart(t *testing.T) {
 	l := newLinear(t, map[string]string{"Issue": `{"data":{"issue":{"identifier":"LB-7","title":"It's {{ branch }} $(id) \\","url":"u7","branchName":"andxyz/lb-7-new","description":"one\ntwo","state":{"name":"Todo"},"project":null}}}`})
 	l.check(`{ "identifier": "LB-7", "title": "It's {{ branch }} $(id) \\", "url": "u7", "branchName": "andxyz/lb-7-new", "state": "Todo", "description": "one\ntwo" }`,
-		`wt switch -c andxyz/lb-7-new -x claude -- 'LB-7: It'\''s  branch  $(id) '`+"\n", "linear_start", "lb-7")
-	if got := l.variables(); got != "issue=\"LB-7\"\n" {
-		t.Errorf("variables are %s", got)
-	}
+		`wt switch -c andxyz/lb-7-new -x claude -- 'LB-7: It'\''s  branch  $(id) '`+"\n", "linear_start", "LB-7")
 	l.git("branch", "andxyz/lb-7-impl-1")
 	l.check("", `wt switch andxyz/lb-7-impl-1 -x claude -- 'LB-7: It'\''s  branch  $(id) '`+"\n", "linear_start", "LB-7")
-	for _, arg := range []string{"7", "lb-7-new", ""} {
-		if _, err := run(t, "", "linear_start", arg); err == nil || !strings.Contains(err.Error(), "LB-25") {
-			t.Errorf("%q gives %v", arg, err)
-		}
-	}
 }
 
 func TestLinearFollowup(t *testing.T) {

@@ -12,7 +12,7 @@ query DoneIssues<% if .Project %>($project: String!)<% end %> {
     }
   ) {
     nodes {
-      name
+      project: name
       issues(first: 50, orderBy: updatedAt, filter: { state: { type: { eq: "completed" } } }) {
         nodes {
           identifier

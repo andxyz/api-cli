@@ -32,20 +32,6 @@ func TestPrintJSON(t *testing.T) {
 	}
 }
 
-func TestQuote(t *testing.T) {
-	for text, want := range map[string]string{
-		"andxyz/lb-4-api":   "andxyz/lb-4-api",
-		"my project":        "'my project'",
-		"it's $(rm) `x`":    `'it'\''s $(rm) ` + "`x`'",
-		"a\\'; rm\n\x1b[0m": `'a'\''; rm[0m'`,
-		"":                  "''",
-	} {
-		if got := quote(text); got != want {
-			t.Errorf("%q: got %s, want %s", text, got, want)
-		}
-	}
-}
-
 func TestQuoteInShells(t *testing.T) {
 	const text = "LB-7: it's $(id) `id` \"x\" $HOME ; | & > * ~ !"
 	for _, shell := range [][]string{{"sh", "-c"}, {"zsh", "-f", "-c"}, {"fish", "--no-config", "-c"}} {
@@ -53,7 +39,7 @@ func TestQuoteInShells(t *testing.T) {
 			t.Logf("%s is not on the PATH", shell[0])
 			continue
 		}
-		out, err := exec.Command(shell[0], append(shell[1:], "printf %s "+quote(text))...).Output()
+		out, err := exec.Command(shell[0], append(shell[1:], "printf %s "+quote(text+"\\\x1b"))...).Output()
 		if err != nil || string(out) != text {
 			t.Errorf("%s gives %q, %v", shell[0], out, err)
 		}

@@ -12,7 +12,7 @@ query ActiveIssues<% if .Project %>($project: String!)<% end %> {
     }
   ) {
     nodes {
-      name
+      project: name
       issues(first: 50, orderBy: updatedAt, filter: { state: { type: { eq: "started" } } }) {
         nodes {
           identifier
@@ -20,7 +20,7 @@ query ActiveIssues<% if .Project %>($project: String!)<% end %> {
           url
           branchName
           state { name }
-          stateHistory(last: 1) { nodes { startedAt } }
+          statusChangedAt: stateHistory(last: 1) { nodes { startedAt } }
         }
       }
     }
