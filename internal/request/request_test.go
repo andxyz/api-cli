@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os/exec"
+	"reflect"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -55,10 +56,10 @@ func newServer(t *testing.T) *server {
 	return s
 }
 
-// send runs the real linear_todos template against the test server.
-func (s *server) send(t *testing.T, project string, color Color) (stdout, stderr string, err error) {
+// template returns a real template that calls the test server.
+func (s *server) template(t *testing.T, name string) fstest.MapFS {
 	t.Helper()
-	source, err := embedded.ReadFile("templates/linear_todos.hurl")
+	source, err := embedded.ReadFile("templates/" + name + ".hurl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +67,13 @@ func (s *server) send(t *testing.T, project string, color Color) (stdout, stderr
 	if !bytes.Contains(source, []byte(url)) {
 		t.Fatal("the template has no Linear URL to replace")
 	}
-	templates := fstest.MapFS{"linear_todos.hurl": {Data: bytes.ReplaceAll(source, []byte(url), []byte(s.URL))}}
+	return fstest.MapFS{name + ".hurl": {Data: bytes.ReplaceAll(source, []byte(url), []byte(s.URL))}}
+}
+
+// send runs the real linear_todos template against the test server.
+func (s *server) send(t *testing.T, project string, color Color) (stdout, stderr string, err error) {
+	t.Helper()
+	templates := s.template(t, "linear_todos")
 	var out, errOut bytes.Buffer
 	r := Runner{Lookup: fakeSecret, HideEnv: []string{"HIDDEN_PASSWORD"}, Stdout: &out, Stderr: &errOut}
 	err = r.run(context.Background(), templates, Request{
@@ -90,6 +97,35 @@ func TestLinearTodos(t *testing.T) {
 		}
 		if !strings.Contains(out, "\n          \"identifier\": \"LOG-1\",\n") {
 			t.Errorf("the output is not pretty: %s", out)
+		}
+	}
+}
+
+// TestTemplates sends each template with and without its optional parts.
+func TestTemplates(t *testing.T) {
+	s := newServer(t)
+	for _, test := range []struct {
+		name string
+		data any
+		vars map[string]string
+		want map[string]any
+	}{
+		{"linear_active", map[string]string{"Project": ""}, map[string]string{"project": ""}, nil},
+		{"linear_active", map[string]string{"Project": "a \"b\""}, map[string]string{"project": "a \"b\""}, map[string]any{"project": "a \"b\""}},
+		{"linear_done", map[string]string{"Project": ""}, map[string]string{"project": ""}, nil},
+		{"linear_done", map[string]string{"Project": "logbook"}, map[string]string{"project": "logbook"}, map[string]any{"project": "logbook"}},
+		{"linear_guess", map[string][]string{"IDs": {"LB-4", "LB-6"}}, map[string]string{"id0": "LB-4", "id1": "LB-6"}, map[string]any{"ids": []any{"LB-4", "LB-6"}}},
+		{"linear_start", nil, map[string]string{"issue": "LB-4"}, map[string]any{"issue": "LB-4"}},
+		{"linear_next", nil, map[string]string{"project": "logbook"}, map[string]any{"project": "logbook"}},
+	} {
+		s.body.Variables = nil
+		var errOut bytes.Buffer
+		r := Runner{Lookup: fakeSecret, Stdout: io.Discard, Stderr: &errOut}
+		if err := r.run(context.Background(), s.template(t, test.name), Request{Template: test.name, Data: test.data, Vars: test.vars}); err != nil {
+			t.Errorf("%s: %v: %s", test.name, err, errOut.String())
+		}
+		if !reflect.DeepEqual(s.body.Variables, test.want) {
+			t.Errorf("%s: variables = %v, want %v", test.name, s.body.Variables, test.want)
 		}
 	}
 }

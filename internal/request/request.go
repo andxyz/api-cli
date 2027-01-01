@@ -6,8 +6,10 @@
 package request
 
 import (
+	"bytes"
 	"context"
 	"embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -56,6 +58,16 @@ func (r Runner) Run(ctx context.Context, req Request) error {
 		return err
 	}
 	return r.run(ctx, templates, req)
+}
+
+// Fetch sends the request and decodes the data of the GraphQL response into out.
+func (r Runner) Fetch(ctx context.Context, req Request, out any) error {
+	var body bytes.Buffer
+	r.Stdout, req.Color = &body, ColorNever
+	if err := r.Run(ctx, req); err != nil {
+		return err
+	}
+	return json.Unmarshal(body.Bytes(), &struct{ Data any }{out})
 }
 
 func (r Runner) run(ctx context.Context, templates fs.FS, req Request) error {

@@ -11,18 +11,24 @@ import (
 // run starts a new command line each time, like a new process.
 func run(t *testing.T, stdin string, args ...string) (stdout string, err error) {
 	t.Helper()
+	stdout, _, err = runBoth(t, stdin, args...)
+	return stdout, err
+}
+
+func runBoth(t *testing.T, stdin string, args ...string) (stdout, stderr string, err error) {
+	t.Helper()
 	v, err := vault.New()
 	if err != nil {
 		t.Fatal(err)
 	}
-	var out bytes.Buffer
+	var out, errOut bytes.Buffer
 	root := newRoot(v)
 	root.SetArgs(args)
 	root.SetIn(strings.NewReader(stdin))
 	root.SetOut(&out)
-	root.SetErr(&bytes.Buffer{})
+	root.SetErr(&errOut)
 	err = root.Execute()
-	return out.String(), err
+	return out.String(), errOut.String(), err
 }
 
 // newStore creates a store in a temporary directory. The password variable keeps

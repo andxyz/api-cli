@@ -38,3 +38,6 @@ run = [
 [tasks.test_everything]
 description = "Run lint, then every test task"
 run = [{ task = "lint" }, { task = "test" }, { task = "test_secrets" }]
+
+[env]
+LINEAR_PROJECT = "api-cli"
