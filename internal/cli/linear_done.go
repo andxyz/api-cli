@@ -9,7 +9,7 @@ import (
 
 func newLinearDone(a *app) *cobra.Command {
 	return &cobra.Command{
-		Use:   "linear_done [project]",
+		Use:   "lineardone [project]",
 		Short: "List the last 10 completed issues of each Linear project",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -62,13 +62,13 @@ func TestCompletion(t *testing.T) {
 	newStore(t)
 	t.Setenv(vault.PasswordEnv, "wrong password") // completion must not unlock the store
 	for _, test := range []struct{ args, want string }{
-		{"", "linear_todos\tList the Todo issues of a Linear project\n"},
+		{"", "lineartodos\tList the Todo issues of a Linear project\n"},
 		{"", "secrets\tManage the encrypted secrets\n"},
-		{"linear_todos|", ":4\n"}, // no file names
+		{"lineartodos|", ":4\n"}, // no file names
 		{"secrets|", "lock\t"},
 		{"secrets|get|", "linear/api-key\n:4\n"},
 		{"secrets|set|lin", "linear/api-key\n:4\n"},
-		{"linear_todos|--color|", "auto\tonly in a terminal\nalways\nnever\n:4\n"},
+		{"lineartodos|--color|", "auto\tonly in a terminal\nalways\nnever\n:4\n"},
 	} {
 		args := append([]string{"__complete"}, strings.Split(test.args, "|")...)
 		if out, err := run(t, "", args...); err != nil || !strings.Contains(out, test.want) {
@@ -78,7 +78,7 @@ func TestCompletion(t *testing.T) {
 }
 
 func TestInvalidColor(t *testing.T) {
-	if _, err := run(t, "", "linear_todos", "--color", "pink"); err == nil || !strings.Contains(err.Error(), "--color") {
+	if _, err := run(t, "", "lineartodos", "--color", "pink"); err == nil || !strings.Contains(err.Error(), "--color") {
 		t.Errorf("got %v", err)
 	}
 }

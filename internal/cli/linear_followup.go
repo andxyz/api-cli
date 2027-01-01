@@ -12,7 +12,7 @@ import (
 
 func newLinearFollowup(a *app) *cobra.Command {
 	return &cobra.Command{
-		Use:   "linear_followup [ISSUE]",
+		Use:   "linearfollowup [ISSUE]",
 		Short: "Suggest the next branch for a Linear issue that already has one",
 		Long:  "Show a Linear issue with its branches, and suggest a wt command with the name for the next attempt: impl-1 gives impl-2. The default issue comes from the current branch.",
 		Args:  cobra.MaximumNArgs(1),
@@ -30,7 +30,7 @@ func newLinearFollowup(a *app) *cobra.Command {
 				id = branches.IssueID(current)
 			}
 			if id == "" {
-				return errors.New("the current branch has no issue. Name one, for example: aapi linear_followup LB-25")
+				return errors.New("the current branch has no issue. Name one, for example: aapi linearfollowup LB-25")
 			}
 			found, err := a.issue(cmd, id)
 			if err != nil {
